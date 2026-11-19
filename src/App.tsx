@@ -1692,7 +1692,6 @@ export default function App() {
   }
 
   return (
-  return (
     <div className="min-h-screen bg-[#0B0C10] text-slate-200 flex flex-col md:flex-row relative">
       <KineticGrid />
 
