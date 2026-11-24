@@ -21,7 +21,6 @@ export function LoginView({ ctx }: { ctx: any }) {
     ativacaoNovaSenha,
     handleConfirmarCriacaoSenhaAdmin,
     handleLoginSubmit,
-    handleLoginVisitante,
     isAuthenticating,
     loginError,
     loginGmin,
@@ -217,16 +216,6 @@ export function LoginView({ ctx }: { ctx: any }) {
                 Primeiro acesso? Criar minha senha
               </button>
 
-              <div className="pt-3 border-t border-white/10">
-                <button
-                  type="button"
-                  onClick={handleLoginVisitante}
-                  className="w-full py-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-slate-200 hover:text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
-                >
-                  <Eye className="w-4 h-4 text-[#3b82f6]" />
-                  <span>Entrar como Visitante (Somente Leitura)</span>
-                </button>
-              </div>
             </form>
           )}
         </motion.div>
