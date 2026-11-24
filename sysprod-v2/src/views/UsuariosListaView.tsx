@@ -79,7 +79,7 @@ export function UsuariosListaView({ ctx }: { ctx: any }) {
                       </span>
                     </div>
                     <p className="text-xs text-slate-400 mt-1">
-                      Cadastre novos acessos e gerencie os colaboradores registrados na Base_AuthGM
+                      Cadastre novos acessos e gerencie os colaboradores registrados
                     </p>
                   </div>
 
