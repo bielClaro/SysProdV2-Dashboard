@@ -131,11 +131,19 @@ export function UsuariosListaView({ ctx }: { ctx: any }) {
                           value={novoUsuarioRole}
                           onChange={setNovoUsuarioRole}
                           ariaLabel="Cargo do Novo Usuário"
-                          options={[
-                            { value: 'MANUSEIO', label: 'MANUSEIO' },
-                            { value: 'OPERADOR', label: 'OPERADOR' },
-                            { value: 'GESTAO', label: 'GESTAO' },
-                          ]}
+                          options={
+                            userRole === 'dev'
+                              ? [
+                                  { value: 'MANUSEIO', label: 'MANUSEIO' },
+                                  { value: 'OPERADOR', label: 'OPERADOR' },
+                                  { value: 'GESTAO', label: 'GESTAO' },
+                                  { value: 'DEV', label: 'DEV' },
+                                ]
+                              : [
+                                  { value: 'MANUSEIO', label: 'MANUSEIO' },
+                                  { value: 'OPERADOR', label: 'OPERADOR' },
+                                ]
+                          }
                         />
                       </div>
 
@@ -215,6 +223,7 @@ export function UsuariosListaView({ ctx }: { ctx: any }) {
                     <div className="flex flex-wrap bg-[#0C0E14]/90 border border-white/10 rounded-xl p-1 w-fit gap-1">
                       {[
                         { id: 'TODOS', label: 'Todos' },
+                        { id: 'DEV', label: 'DEV' },
                         { id: 'GESTAO', label: 'GESTAO' },
                         { id: 'OPERADOR', label: 'OPERADOR' },
                         { id: 'MANUSEIO', label: 'MANUSEIO' },
@@ -276,6 +285,8 @@ export function UsuariosListaView({ ctx }: { ctx: any }) {
                         <tbody className="divide-y divide-white/5">
                           {listaUsuariosFiltrada.map((usuario) => {
                             const isProprioUsuario = usuario.gmin === loginGmin;
+                            const isCargoRestritoDev = usuario.cargo === 'GESTAO' || usuario.cargo === 'DEV';
+                            const podeExcluirUsuario = !isCargoRestritoDev || userRole === 'dev';
                             const isConfirmando = confirmandoExclusaoGmin === usuario.gmin;
                             const isExcluindo = excluindoGmin === usuario.gmin;
 
@@ -295,7 +306,9 @@ export function UsuariosListaView({ ctx }: { ctx: any }) {
                                 <td className="py-3.5 px-4 text-center">
                                   <span
                                     className={`inline-flex items-center justify-center px-2.5 py-1 rounded-lg font-bold text-[11px] border ${
-                                      usuario.cargo === 'GESTAO'
+                                      usuario.cargo === 'DEV'
+                                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                                        : usuario.cargo === 'GESTAO'
                                         ? 'bg-[#0072CE]/20 border-[#0072CE]/45 text-blue-300'
                                         : usuario.cargo === 'MANUSEIO'
                                         ? 'bg-purple-500/15 border-purple-500/35 text-purple-300'
@@ -322,6 +335,14 @@ export function UsuariosListaView({ ctx }: { ctx: any }) {
                                 <td className="py-3.5 px-4 text-center">
                                   {isProprioUsuario ? (
                                     <span className="text-[11px] text-slate-500">Sessão atual</span>
+                                  ) : !podeExcluirUsuario ? (
+                                    <span
+                                      title="Apenas usuários com cargo DEV podem remover gestores"
+                                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] text-slate-400"
+                                    >
+                                      <ShieldCheck className="w-3 h-3 text-slate-500" />
+                                      <span>Exclusivo DEV</span>
+                                    </span>
                                   ) : isConfirmando ? (
                                     <div className="inline-flex items-center justify-center gap-1.5">
                                       <button
