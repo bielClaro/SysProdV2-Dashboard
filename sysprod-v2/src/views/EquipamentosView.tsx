@@ -12,7 +12,7 @@ export function EquipamentosView({ ctx }: { ctx: any }) {
     ultimaAtualizacaoEquipamentos,
     userRole,
   } = ctx;
-  if (!(currentView === 'equipamentos' && ['manuseio', 'gestao_pintura', 'visitante'].includes(userRole))) return null;
+  if (!(currentView === 'equipamentos' && ['manuseio', 'gestao_pintura', 'dev', 'visitante'].includes(userRole))) return null;
   return (
             <motion.div
               key="equipamentos"
