@@ -485,3 +485,35 @@ export async function supabaseRpcExcluirUsuario(payload) {
   }
   return res.json();
 }
+
+export async function supabaseSelectBaseLogs() {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/Base_Logs?select=*&order=CRIADO_EM.desc&limit=1000`, {
+    method: 'GET',
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      Accept: 'application/json',
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function supabaseInsertBaseLog(payload) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/Base_Logs`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json();
+}
