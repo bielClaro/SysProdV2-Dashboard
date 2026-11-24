@@ -137,7 +137,7 @@ export default function App() {
   const [copiadoZpl, setCopiadoZpl] = useState(false);
   const [printSuccessMsg, setPrintSuccessMsg] = useState(null);
 
-  const [periodoGrafico, setPeriodoGrafico] = useState('mensal');
+  const [periodoGrafico, setPeriodoGrafico] = useState('diario');
   const [metas, setMetas] = useState({
     diario: 1200,
     semanal: 6000,
@@ -200,7 +200,7 @@ export default function App() {
     if (!pnBruto) return null;
 
     const pn = pnBruto.padStart(8, '0');
-    let metragemBruta =
+    const metragemBruta =
       mapaNorm['METRAGEM'] ??
       mapaNorm['METRAGEMM'] ??
       mapaNorm['METRAGEMM3'] ??
@@ -210,15 +210,6 @@ export default function App() {
       mapaNorm['M3'] ??
       mapaNorm['AREA'] ??
       mapaNorm['VOLUME'];
-
-    if (metragemBruta === undefined || metragemBruta === null || String(metragemBruta).trim() === '') {
-      const chaveDinamica = Object.keys(mapaNorm).find((k) =>
-        /(METRAGEM|CUBICAGEM|ELPO|VOLUME|AREA|M3|M2)/.test(k)
-      );
-      if (chaveDinamica) {
-        metragemBruta = mapaNorm[chaveDinamica];
-      }
-    }
 
     const metragemFallback =
       typeof metragemBruta === 'number'
@@ -467,7 +458,7 @@ export default function App() {
     if (isAuthenticated && (currentView === 'graficos' || Object.keys(catalogoDb).length === 0)) {
       carregarCatalogoDashGm();
     }
-    if (isSandboxMode && pecasPintadas.length > 0) return;
+    if (isSandboxMode) return;
     if (
       isAuthenticated &&
       (currentView === 'graficos' ||
@@ -1698,18 +1689,11 @@ export default function App() {
     });
 
     return Object.entries(mapa)
-      .map(([pn, total]) => {
-        const pnNorm = sanitizePartNumber(pn).padStart(8, '0');
-        const info = catalogoDb[pn] || catalogoDb[pnNorm];
-        const metragemUnit = Number(info?.metragem) || 0;
-        return {
-          partNumber: pn,
-          descricao: info?.descricao || 'PEÇA NÃO CATALOGADA',
-          metragemUnit,
-          elpoTotal: Number((total * metragemUnit).toFixed(2)),
-          total,
-        };
-      })
+      .map(([pn, total]) => ({
+        partNumber: pn,
+        descricao: catalogoDb[pn]?.descricao || 'PEÇA NÃO CATALOGADA',
+        total,
+      }))
       .sort((a, b) => b.total - a.total)
       .slice(0, 5);
   }, [pecasPintadas, filtroDataUnica, filtroDataInicio, filtroDataFim, catalogoDb]);
