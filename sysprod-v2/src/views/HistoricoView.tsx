@@ -33,7 +33,7 @@ export function HistoricoView({ ctx }: { ctx: any }) {
     toggleExpandirHistoricoPn,
     userRole,
   } = ctx;
-  if (!(currentView === 'historico' && ['operador', 'gestao_pintura', 'visitante'].includes(userRole))) return null;
+  if (!(currentView === 'historico' && ['operador', 'gestao_pintura', 'dev', 'visitante'].includes(userRole))) return null;
   return (
             <motion.div
               key="historico"
