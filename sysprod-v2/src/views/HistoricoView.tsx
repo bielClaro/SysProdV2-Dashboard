@@ -111,6 +111,7 @@ export function HistoricoView({ ctx }: { ctx: any }) {
                       <tr className="border-b border-white/10 text-slate-400 uppercase">
                         <th className="py-3 px-4 w-10 text-center" />
                         <th className="py-3 px-4 text-center">Part Number</th>
+                        <th className="py-3 px-4 text-center">Status</th>
                         <th className="py-3 px-4 text-center">Descrição</th>
                         <th className="py-3 px-4 text-center">Modelo</th>
                         <th className="py-3 px-4 text-center">Impressões</th>
@@ -154,17 +155,22 @@ export function HistoricoView({ ctx }: { ctx: any }) {
                                 </button>
                               </td>
                               <td className="py-3.5 px-4 text-center font-mono font-bold text-white">
-                                <div className="flex flex-wrap items-center justify-center gap-2">
-                                  <span>{grupo.partNumber}</span>
-                                  {grupo.temConfinamento && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/50 text-amber-300 text-[10px] font-sans font-bold">
-                                      <ShieldAlert className="w-3 h-3" />
-                                      {grupo.totalConfinado < grupo.totalQuantidade
-                                        ? `Confinamento Parcial (${grupo.totalConfinado}/${grupo.totalQuantidade} un.)`
-                                        : 'Em Confinamento'}
-                                    </span>
-                                  )}
-                                </div>
+                                {grupo.partNumber}
+                              </td>
+                              <td className="py-3.5 px-4 text-center">
+                                {grupo.temConfinamento ? (
+                                  <span className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/50 text-amber-300 text-[10px] font-bold whitespace-nowrap">
+                                    <ShieldAlert className="w-3 h-3 shrink-0" />
+                                    {grupo.totalConfinado < grupo.totalQuantidade
+                                      ? `Confinamento Parcial (${grupo.totalConfinado}/${grupo.totalQuantidade} un.)`
+                                      : 'Em Confinamento'}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold whitespace-nowrap">
+                                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                    Apta para Uso
+                                  </span>
+                                )}
                               </td>
                               <td className="py-3.5 px-4 text-center text-slate-300">
                                 {catalogoDb[grupo.partNumber]?.descricao || 'PEÇA NÃO CATALOGADA'}
@@ -229,7 +235,7 @@ export function HistoricoView({ ctx }: { ctx: any }) {
 
                             {isExpanded && (
                               <tr className="bg-[#090B10]/85">
-                                <td colSpan={isVisitante ? 7 : 8} className="p-3 sm:p-4">
+                                <td colSpan={isVisitante ? 8 : 9} className="p-3 sm:p-4">
                                   <div className="rounded-2xl bg-[#0E1119] border border-white/10 p-3.5 space-y-2">
                                     <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 pb-2 border-b border-white/10">
                                       <span>
