@@ -413,7 +413,7 @@ export default function App() {
     } catch (err) {
       setHistoricoFeedback({
         tipo: 'erro',
-        texto: `Aviso ao consultar o histórico de produção: ${err?.message || 'verifique a política SELECT no Supabase.'}`,
+        texto: `Aviso ao consultar Base_Hist: ${err?.message || 'verifique a política SELECT no Supabase.'}`,
       });
     }
   };
@@ -932,7 +932,7 @@ export default function App() {
       setFilaPecas((prev) => [...prev, novoItem]);
       setCadastroFeedback({
         tipo: 'erro',
-        texto: `Adicionado na tela, mas houve erro ao salvar na fila de produção: ${err?.message || 'verifique a tabela no Supabase.'}`,
+        texto: `Adicionado na tela, mas houve erro ao salvar na Base_FilaFIFO: ${err?.message || 'verifique a tabela no Supabase.'}`,
       });
     }
   };
@@ -1035,7 +1035,7 @@ export default function App() {
       setPecasPintadas((prev) => [novaPintada, ...prev]);
       setFilaPrintFeedback({
         tipo: 'erro',
-        texto: `Erro ao salvar no histórico de produção: ${err?.message || 'verifique as políticas RLS de INSERT/UPDATE.'}`,
+        texto: `Erro ao salvar no Supabase (Base_Hist): ${err?.message || 'verifique as políticas RLS de INSERT/UPDATE.'}`,
       });
     }
     setTimeout(() => setFilaPrintFeedback(null), 7000);
@@ -1177,12 +1177,12 @@ export default function App() {
       });
       setMovFeedback({
         tipo: 'sucesso',
-        texto: `Lote #${codigoAlvo} (P/N ${pnLimpo} • ${qtd} un.) salvo no histórico em "${localLimpo}".`,
+        texto: `Lote #${codigoAlvo} (P/N ${pnLimpo} • ${qtd} un.) salvo na Base_Hist em "${localLimpo}".`,
       });
     } catch (err) {
       setMovFeedback({
         tipo: 'erro',
-        texto: `Atualizado na tela, mas houve aviso ao atualizar o histórico: ${err?.message || 'verifique política UPDATE e as novas colunas.'}`,
+        texto: `Atualizado na tela, mas houve aviso na Base_Hist: ${err?.message || 'verifique política UPDATE e as novas colunas.'}`,
       });
     }
   };
@@ -1291,7 +1291,7 @@ export default function App() {
       setConfirmandoExclusaoHist(null);
       setHistoricoFeedback({
         tipo: 'erro',
-        texto: `Removido localmente (aviso ao excluir do histórico: ${err?.message || 'verifique permissão DELETE'}).`,
+        texto: `Removido localmente (aviso Base_Hist: ${err?.message || 'verifique permissão DELETE'}).`,
       });
     } finally {
       setExcluindoHistId(null);
@@ -1335,7 +1335,7 @@ export default function App() {
       setConfirmandoExclusaoHist(null);
       setHistoricoFeedback({
         tipo: 'erro',
-        texto: `Removido localmente (aviso ao excluir do histórico: ${err?.message || 'verifique permissão DELETE'}).`,
+        texto: `Removido localmente (aviso Base_Hist: ${err?.message || 'verifique permissão DELETE'}).`,
       });
     } finally {
       setExcluindoHistId(null);
