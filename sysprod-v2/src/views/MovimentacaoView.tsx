@@ -46,7 +46,7 @@ export function MovimentacaoView({ ctx }: { ctx: any }) {
     setNovoLocalTemp,
     userRole,
   } = ctx;
-  if (!(currentView === 'movimentacao' && ['manuseio', 'gestao_pintura', 'visitante'].includes(userRole))) return null;
+  if (!(currentView === 'movimentacao' && ['manuseio', 'gestao_pintura', 'dev', 'visitante'].includes(userRole))) return null;
             const totalAptas = movimentacoesPecas
               .filter((m) => m.status === 'apta')
               .reduce((acc, cur) => acc + cur.quantidade, 0);
