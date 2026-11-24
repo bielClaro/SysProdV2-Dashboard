@@ -3,7 +3,8 @@ const SUPABASE_URL = 'https://xvqhoucznxvubrnjfges.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_YeC7RGDU8tFAQ0wQbbAbZA_e4vmCgZE';
 
 export async function supabaseSelectDashGm() {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/Base_DashGM?select=*&limit=5000`, {
+  const url = `${SUPABASE_URL}/rest/v1/Base_DashGM?select=*&limit=2000`;
+  const response = await fetch(url, {
     method: 'GET',
     headers: {
       apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -11,10 +12,10 @@ export async function supabaseSelectDashGm() {
       Accept: 'application/json',
     },
   });
-  if (!res.ok) {
-    throw new Error(`Erro HTTP ${res.status}`);
+  if (!response.ok) {
+    throw new Error(`Erro HTTP ${response.status} ao consultar Base_DashGM`);
   }
-  return res.json();
+  return response.json();
 }
 
 export async function supabaseSelectBaseHist() {
@@ -250,54 +251,94 @@ export function extrairCampoDashGm(row, candidatos) {
   return undefined;
 }
 
-export function mapearLinhaDashGm(row) {
-  const pnRaw = sanitizePartNumber(
-    extrairCampoDashGm(row, [
-      'NÚMERO DA PEÇA',
-      'NUMERO DA PECA',
-      'PART NUMBER',
-      'PART_NUMBER',
-      'PARTNUMBER',
-      'PN',
-      'CODIGO PECA',
-    ])
-  );
-  if (!pnRaw) return null;
+export function mapearLinhaDashGm(row: any) {
+  if (!row || typeof row !== 'object') return null;
 
-  const pn = pnRaw.padStart(8, '0');
-  const metragemRaw = extrairCampoDashGm(row, ['METRAGEM', 'METRAGEM M', 'METRAGEM M3', 'CUBICAGEM']);
-  const metragemVal =
-    Number(String(metragemRaw ?? '0').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0;
-  const pecaEquipVal = Math.max(
-    1,
-    Number(extrairCampoDashGm(row, ['PEÇA EQUIPAMENTO', 'PECA EQUIPAMENTO', 'QTD EQUIPAMENTO', 'CAPACIDADE'])) || 1
-  );
-  const pecaSaidaVal = Number(extrairCampoDashGm(row, ['PEÇA SAIDA', 'PECA SAIDA'])) || 0;
+  // Normaliza chaves removendo acentos, espaços e underscores para achar a coluna exata
+  const normalizarChave = (k: string) =>
+    String(k)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+
+  const mapaChaves: Record<string, any> = {};
+  for (const [k, v] of Object.entries(row)) {
+    mapaChaves[normalizarChave(k)] = v;
+  }
+
+  const pnBruto =
+    mapaChaves['PARTNUMBER'] ??
+    mapaChaves['PN'] ??
+    mapaChaves['CODIGO'] ??
+    '';
+  const pnDigits = String(pnBruto).replace(/\D/g, '');
+  if (!pnDigits) return null;
+
+  const pn = pnDigits.padStart(8, '0');
+
+  const metragemBruta =
+    mapaChaves['METRAGEM'] ??
+    mapaChaves['ELPO'] ??
+    mapaChaves['METRAGEMELPO'] ??
+    mapaChaves['M3'] ??
+    mapaChaves['AREA'] ??
+    mapaChaves['VOLUME'] ??
+    0;
+
+  const metragemNum =
+    typeof metragemBruta === 'number'
+      ? metragemBruta
+      : parseFloat(String(metragemBruta).replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
+
+  const descricao = String(
+    mapaChaves['DESCRICAO'] ??
+      mapaChaves['DESC'] ??
+      mapaChaves['NOME'] ??
+      mapaChaves['PECA'] ??
+      'PEÇA CATALOGADA'
+  ).trim();
+
+  const modelo = String(
+    mapaChaves['MODELO'] ??
+      mapaChaves['VEICULO'] ??
+      mapaChaves['CARRO'] ??
+      mapaChaves['PROGRAMA'] ??
+      'PADRÃO'
+  ).trim();
+
+  const equipamento = String(
+    mapaChaves['EQUIPAMENTO'] ??
+      mapaChaves['RACK'] ??
+      mapaChaves['EMBALAGEM'] ??
+      'RACK PADRÃO'
+  ).trim();
+
+  const qtdEquipamento = String(
+    mapaChaves['QTDEQUIPAMENTO'] ??
+      mapaChaves['QTD'] ??
+      mapaChaves['CAPACIDADE'] ??
+      '1'
+  ).trim();
+
+  const imagem = String(
+    mapaChaves['IMAGEM'] ??
+      mapaChaves['FOTO'] ??
+      mapaChaves['URL'] ??
+      mapaChaves['IMAGE'] ??
+      ''
+  ).trim();
 
   return {
     pn,
-    pnRaw,
+    pnRaw: pnDigits,
     info: {
-      descricao: sanitizeText(
-        extrairCampoDashGm(row, ['DESCRIÇÃO PEÇA', 'DESCRICAO PECA', 'DESCRIÇÃO', 'DESCRICAO', 'NOME']) ??
-          'PEÇA SEM DESCRIÇÃO',
-        120
-      ).toUpperCase(),
-      modelo: sanitizeText(
-        extrairCampoDashGm(row, ['MODELO', 'VEICULO', 'CARRO', 'PLATAFORMA']) ?? 'PADRÃO',
-        60
-      ).toUpperCase(),
-      equipamento: sanitizeText(
-        extrairCampoDashGm(row, ['EQUIPAMENTO', 'RACK', 'EMBALAGEM', 'CONTENTOR']) ?? 'RACK PADRÃO',
-        80
-      ).toUpperCase(),
-      qtdEquipamento: String(pecaEquipVal),
-      metragem: metragemVal,
-      pecaSaida: pecaSaidaVal,
-      descLinha2: metragemVal > 0 ? `METRAGEM: ${metragemVal}m` : '',
-      imagem: sanitizeSafeImageUrl(
-        extrairCampoDashGm(row, ['IMAGEM', 'FOTO', 'URL IMAGEM', 'IMAGEM PECA', 'LINK IMAGEM']) ?? ''
-      ),
+      descricao: descricao || 'PEÇA CATALOGADA',
+      modelo: modelo || 'PADRÃO',
+      equipamento: equipamento || 'RACK PADRÃO',
+      qtdEquipamento: qtdEquipamento || '1',
+      metragem: metragemNum,
+      imagem,
     },
   };
 }
