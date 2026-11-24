@@ -171,40 +171,119 @@ export default function App() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    let isMounted = true;
+  const normalizarLinhaCatalogoDashGm = (row) => {
+    const mapeado = mapearLinhaDashGm(row);
+    if (!row || typeof row !== 'object') return mapeado;
 
-    async function carregarBasePecasSupabase() {
-      try {
-        const data = await supabaseSelectDashGm();
-        if (!isMounted) return;
+    const normKey = (k) =>
+      String(k || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '');
 
-        const mapaCatalogo = {};
-        for (const row of data || []) {
-          const mapeado = mapearLinhaDashGm(row);
-          if (!mapeado) continue;
-          mapaCatalogo[mapeado.pn] = mapeado.info;
-          if (mapeado.pnRaw !== mapeado.pn) {
-            mapaCatalogo[mapeado.pnRaw] = mapeado.info;
-          }
-        }
-
-        setCatalogoDb(mapaCatalogo);
-        setDbStatus({
-          connected: true,
-          loading: false,
-          totalPecas: Object.keys(mapaCatalogo).length,
-        });
-      } catch (err) {
-        if (!isMounted) return;
-        setDbStatus({ connected: false, loading: false, totalPecas: 0 });
-      }
+    const mapaNorm = {};
+    for (const [k, v] of Object.entries(row)) {
+      mapaNorm[normKey(k)] = v;
     }
 
-    carregarBasePecasSupabase();
-    return () => {
-      isMounted = false;
+    const pnBruto =
+      mapeado?.pnRaw ||
+      sanitizePartNumber(
+        mapaNorm['NUMERODAPECA'] ??
+          mapaNorm['PARTNUMBER'] ??
+          mapaNorm['PN'] ??
+          mapaNorm['CODIGOPECA'] ??
+          mapaNorm['CODIGO'] ??
+          ''
+      );
+    if (!pnBruto) return null;
+
+    const pn = pnBruto.padStart(8, '0');
+    const metragemBruta =
+      mapaNorm['METRAGEM'] ??
+      mapaNorm['METRAGEMM'] ??
+      mapaNorm['METRAGEMM3'] ??
+      mapaNorm['CUBICAGEM'] ??
+      mapaNorm['ELPO'] ??
+      mapaNorm['METRAGEMELPO'] ??
+      mapaNorm['M3'] ??
+      mapaNorm['AREA'] ??
+      mapaNorm['VOLUME'];
+
+    const metragemFallback =
+      typeof metragemBruta === 'number'
+        ? metragemBruta
+        : parseFloat(String(metragemBruta ?? '0').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
+
+    const metragemFinal =
+      mapeado?.info?.metragem && Number(mapeado.info.metragem) > 0
+        ? Number(mapeado.info.metragem)
+        : metragemFallback;
+
+    const descricaoFallback = sanitizeText(
+      mapaNorm['DESCRICAOPECA'] ??
+        mapaNorm['DESCRICAO'] ??
+        mapaNorm['DESC'] ??
+        mapaNorm['NOME'] ??
+        mapaNorm['PECA'] ??
+        'PEÇA CATALOGADA',
+      120
+    ).toUpperCase();
+
+    return {
+      pn,
+      pnRaw: pnBruto,
+      info: {
+        descricao:
+          mapeado?.info?.descricao && mapeado.info.descricao !== 'PEÇA SEM DESCRIÇÃO'
+            ? mapeado.info.descricao
+            : descricaoFallback || 'PEÇA CATALOGADA',
+        modelo:
+          mapeado?.info?.modelo ||
+          sanitizeText(mapaNorm['MODELO'] ?? mapaNorm['VEICULO'] ?? mapaNorm['CARRO'] ?? 'PADRÃO', 60).toUpperCase(),
+        equipamento:
+          mapeado?.info?.equipamento ||
+          sanitizeText(mapaNorm['EQUIPAMENTO'] ?? mapaNorm['RACK'] ?? mapaNorm['EMBALAGEM'] ?? 'RACK PADRÃO', 80).toUpperCase(),
+        qtdEquipamento: mapeado?.info?.qtdEquipamento || '1',
+        metragem: metragemFinal,
+        pecaSaida: mapeado?.info?.pecaSaida || 0,
+        descLinha2: metragemFinal > 0 ? `METRAGEM: ${metragemFinal}m` : '',
+        imagem: mapeado?.info?.imagem || '',
+      },
     };
+  };
+
+  const carregarCatalogoDashGm = async () => {
+    try {
+      const data = await supabaseSelectDashGm();
+      const mapaCatalogo = {};
+      for (const row of data || []) {
+        const mapeado = normalizarLinhaCatalogoDashGm(row);
+        if (!mapeado) continue;
+        mapaCatalogo[mapeado.pn] = mapeado.info;
+        if (mapeado.pnRaw !== mapeado.pn) {
+          mapaCatalogo[mapeado.pnRaw] = mapeado.info;
+        }
+        const pnSemZero = String(Number(mapeado.pn));
+        if (pnSemZero && pnSemZero !== 'NaN') {
+          mapaCatalogo[pnSemZero] = mapeado.info;
+        }
+      }
+
+      setCatalogoDb(mapaCatalogo);
+      setDbStatus({
+        connected: true,
+        loading: false,
+        totalPecas: Object.keys(mapaCatalogo).length,
+      });
+    } catch (err) {
+      setDbStatus({ connected: false, loading: false, totalPecas: 0 });
+    }
+  };
+
+  useEffect(() => {
+    carregarCatalogoDashGm();
   }, []);
 
   useEffect(() => {
@@ -376,6 +455,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isAuthenticated && (currentView === 'graficos' || Object.keys(catalogoDb).length === 0)) {
+      carregarCatalogoDashGm();
+    }
     if (isSandboxMode) return;
     if (
       isAuthenticated &&
