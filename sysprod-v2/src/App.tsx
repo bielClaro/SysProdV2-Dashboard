@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Eye,
   X,
   PlusCircle,
   ListOrdered,
@@ -56,6 +55,7 @@ const INITIAL_CATALOGO_PECAS_DB = {};
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userRole, setUserRole] = useState(null);
+  const [isSandboxMode, setIsSandboxMode] = useState(false);
   const [loginGmin, setLoginGmin] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -376,6 +376,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isSandboxMode) return;
     if (
       isAuthenticated &&
       (currentView === 'graficos' ||
@@ -395,7 +396,7 @@ export default function App() {
     ) {
       carregarFilaFifoSupabase();
     }
-  }, [isAuthenticated, currentView]);
+  }, [isAuthenticated, currentView, isSandboxMode]);
 
   const formatarDataBr = (dateObj) => {
     const d = String(dateObj.getDate()).padStart(2, '0');
@@ -469,6 +470,19 @@ export default function App() {
       return;
     }
 
+    if (gminLimpo === '123456789' && loginPassword === '123') {
+      setLoginAttempts(0);
+      setLoginGmin('123456789');
+      setUserRole('gestao_pintura');
+      setIsSandboxMode(true);
+      setIsAuthenticated(true);
+      setCurrentView('graficos');
+      carregarHistoricoSupabase();
+      carregarFilaFifoSupabase();
+      carregarUsuariosCadastrados();
+      return;
+    }
+
     setIsAuthenticating(true);
     try {
       const cargoRetornado = await supabaseRpcVerificarAdmin({
@@ -482,6 +496,7 @@ export default function App() {
         setLoginAttempts(0);
         setLoginGmin(gminLimpo);
         setUserRole(roleDetectada);
+        setIsSandboxMode(false);
         setIsAuthenticated(true);
         carregarHistoricoSupabase();
         carregarFilaFifoSupabase();
@@ -511,23 +526,19 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    const wasSandbox = isSandboxMode;
     setIsAuthenticated(false);
     setUserRole(null);
+    setIsSandboxMode(false);
     setLoginPassword('');
     setLoginError('');
+    if (wasSandbox) {
+      carregarHistoricoSupabase();
+      carregarFilaFifoSupabase();
+    }
   };
 
-  const handleLoginVisitante = () => {
-    setLoginError('');
-    setLoginGmin('VISITANTE');
-    setUserRole('visitante');
-    setIsAuthenticated(true);
-    setCurrentView('graficos');
-    carregarHistoricoSupabase();
-    carregarFilaFifoSupabase();
-  };
-
-  const isVisitante = userRole === 'visitante';
+  const isVisitante = false;
 
   const handleCadastrarNovoAdmin = async (e) => {
     e.preventDefault();
@@ -544,6 +555,41 @@ export default function App() {
     }
     if (!emailValido) {
       setConviteAdminFeedback({ tipo: 'erro', texto: 'Informe um endereço de e-mail válido.' });
+      return;
+    }
+
+    if (isSandboxMode) {
+      const codigoAtivacao = Math.random().toString(36).substring(2, 8).toUpperCase();
+      setAdminsConvidadosSessao((prev) => [
+        {
+          id: `adm-${Date.now()}`,
+          gmin: gminLimpo,
+          email: emailLimpo,
+          role: novoUsuarioRole,
+          token: codigoAtivacao,
+          dataHora: `${formatarDataBr(new Date())} ${formatarHoraBr(new Date())}`,
+        },
+        ...prev,
+      ]);
+      setUsuariosCadastrados((prev) => [
+        {
+          id: `usr-sim-${Date.now()}`,
+          gmin: gminLimpo,
+          email: emailLimpo,
+          cargo: novoUsuarioRole,
+          senhaAtiva: false,
+        },
+        ...prev,
+      ]);
+      setNovoAdminGmin('');
+      setNovoAdminEmail('');
+      setConviteAdminFeedback({
+        tipo: 'sucesso',
+        token: codigoAtivacao,
+        email: emailLimpo,
+        gmin: gminLimpo,
+        texto: `Usuário ${gminLimpo} (${novoUsuarioRole}) cadastrado nesta sessão! Código de Ativação: ${codigoAtivacao}.`,
+      });
       return;
     }
 
@@ -696,6 +742,16 @@ export default function App() {
     const gminLimpo = sanitizeText(gminAlvo, 30).toUpperCase();
     if (!gminLimpo || gminLimpo === loginGmin) return;
 
+    if (isSandboxMode) {
+      setUsuariosCadastrados((prev) => prev.filter((u) => u.gmin !== gminLimpo));
+      setConfirmandoExclusaoGmin(null);
+      setConviteAdminFeedback({
+        tipo: 'sucesso',
+        texto: `Usuário GMIN ${gminLimpo} removido nesta sessão.`,
+      });
+      return;
+    }
+
     setExcluindoGmin(gminLimpo);
     setErroUsuarios('');
     try {
@@ -714,10 +770,11 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (isSandboxMode) return;
     if (isAuthenticated && userRole === 'gestao_pintura' && currentView === 'usuarios_lista') {
       carregarUsuariosCadastrados();
     }
-  }, [isAuthenticated, userRole, currentView]);
+  }, [isAuthenticated, userRole, currentView, isSandboxMode]);
 
   useEffect(() => {
     if (!conviteAdminFeedback) return;
@@ -764,6 +821,15 @@ export default function App() {
     setPartNumberInput('');
     setQuantidadeInput('');
 
+    if (isSandboxMode) {
+      setFilaPecas((prev) => [...prev, novoItem]);
+      setCadastroFeedback({
+        tipo: 'sucesso',
+        texto: `Part Number ${pnLimpo} (${qtd} un.) adicionado na Fila FIFO desta sessão!`,
+      });
+      return;
+    }
+
     try {
       await supabaseInsertBaseFila({
         ID: novoItem.id,
@@ -801,6 +867,35 @@ export default function App() {
     const dataPinturaStr = formatarDataBr(agora);
     const horaPinturaStr = formatarHoraBr(agora);
     const dataIsoBanco = agora.toISOString();
+
+    if (isSandboxMode) {
+      const maiorCodigoLocal = pecasPintadas.reduce((maxVal, reg) => {
+        const num = parseInt(String(reg.codigo || '').replace(/\D/g, ''), 10) || 0;
+        return num > maxVal ? num : maxVal;
+      }, 0);
+      const proximoSeqLocal = String(maiorCodigoLocal + 1).padStart(5, '0');
+      const novaPintadaLocal = {
+        id: `pint-${Date.now()}`,
+        codigo: proximoSeqLocal,
+        partNumber: item.partNumber,
+        quantidade: item.quantidade,
+        dataPintura: dataPinturaStr,
+        horaPintura: horaPinturaStr,
+        dataValidade: formatarDataBr(validade),
+        impresso: true,
+        statusAlocacao: 'apta',
+        quantidadeSeparada: item.quantidade,
+        alocacao: '',
+      };
+      setFilaPecas((prev) => prev.filter((f) => f.id !== itemId));
+      setPecasPintadas((prev) => [novaPintadaLocal, ...prev]);
+      setFilaPrintFeedback({
+        tipo: 'sucesso',
+        texto: `Etiqueta #${proximoSeqLocal} (P/N ${item.partNumber} • ${item.quantidade} un.) gerada nesta sessão!`,
+      });
+      setTimeout(() => setFilaPrintFeedback(null), 7000);
+      return;
+    }
 
     let listaAtualBanco = pecasPintadas;
     try {
@@ -870,9 +965,11 @@ export default function App() {
     if (!item) return;
     setFilaPecas((prev) => prev.filter((f) => f.id !== itemId));
     setConfirmandoExclusaoFilaId(null);
-    try {
-      await supabaseDeleteBaseFilaById(itemId);
-    } catch {}
+    if (!isSandboxMode) {
+      try {
+        await supabaseDeleteBaseFilaById(itemId);
+      } catch {}
+    }
     setFilaPrintFeedback(`Lote P/N ${item.partNumber} (${item.quantidade} un.) removido da Fila FIFO.`);
     setTimeout(() => setFilaPrintFeedback(null), 4500);
   };
@@ -982,6 +1079,14 @@ export default function App() {
     setMovStatusInput('apta');
     setMovObsInput('');
 
+    if (isSandboxMode) {
+      setMovFeedback({
+        tipo: 'sucesso',
+        texto: `Lote #${codigoAlvo} (P/N ${pnLimpo} • ${qtd} un.) atualizado em "${localLimpo}" nesta sessão.`,
+      });
+      return;
+    }
+
     try {
       await supabaseUpdateBaseHistByCodigo(codigoAlvo, {
         ALOCACAO: localLimpo,
@@ -1036,9 +1141,11 @@ export default function App() {
       setPecasPintadas((prev) =>
         prev.map((p) => (p.codigo === alvo.codigo ? { ...p, alocacao: localLimpo } : p))
       );
-      try {
-        await supabaseUpdateBaseHistByCodigo(alvo.codigo, { ALOCACAO: localLimpo });
-      } catch {}
+      if (!isSandboxMode) {
+        try {
+          await supabaseUpdateBaseHistByCodigo(alvo.codigo, { ALOCACAO: localLimpo });
+        } catch {}
+      }
     }
     setEditandoLocalId(null);
     setNovoLocalTemp('');
@@ -1064,14 +1171,28 @@ export default function App() {
       setPecasPintadas((prev) =>
         prev.map((p) => (p.codigo === alvo.codigo ? { ...p, statusAlocacao: novoStatus } : p))
       );
-      try {
-        await supabaseUpdateBaseHistByCodigo(alvo.codigo, { STATUS: novoStatus });
-      } catch {}
+      if (!isSandboxMode) {
+        try {
+          await supabaseUpdateBaseHistByCodigo(alvo.codigo, { STATUS: novoStatus });
+        } catch {}
+      }
     }
   };
 
   const handleExcluirGrupoHistorico = async (partNumber) => {
     if (isVisitante) return;
+    if (isSandboxMode) {
+      setPecasPintadas((prev) => prev.filter((p) => p.partNumber !== partNumber));
+      setMovimentacoesPecas((prev) => prev.filter((m) => m.partNumber !== partNumber));
+      setConfirmandoExclusaoHist(null);
+      setHistoricoFeedback({
+        tipo: 'sucesso',
+        texto: `Todos os registros do P/N ${partNumber} foram removidos do histórico desta sessão.`,
+      });
+      setTimeout(() => setHistoricoFeedback(null), 4000);
+      return;
+    }
+
     const chaveGrupo = `pn:${partNumber}`;
     setExcluindoHistId(chaveGrupo);
     setHistoricoFeedback(null);
@@ -1105,6 +1226,18 @@ export default function App() {
 
   const handleExcluirItemHistorico = async (item) => {
     if (isVisitante || !item) return;
+    if (isSandboxMode) {
+      setPecasPintadas((prev) => prev.filter((p) => p.id !== item.id && p.codigo !== item.codigo));
+      setMovimentacoesPecas((prev) => prev.filter((m) => m.historicoId !== item.id && m.codigo !== item.codigo));
+      setConfirmandoExclusaoHist(null);
+      setHistoricoFeedback({
+        tipo: 'sucesso',
+        texto: `Etiqueta #${item.codigo} (P/N ${item.partNumber}) removida do histórico desta sessão.`,
+      });
+      setTimeout(() => setHistoricoFeedback(null), 4000);
+      return;
+    }
+
     setExcluindoHistId(item.id);
     setHistoricoFeedback(null);
     try {
@@ -1529,8 +1662,7 @@ export default function App() {
   const roleLabelMap = {
     manuseio: `MANUSEIO • ${loginGmin}`,
     operador: `OPERADOR • ${loginGmin}`,
-    gestao_pintura: `GESTAO • ${loginGmin}`,
-    visitante: 'VISITANTE • SOMENTE LEITURA',
+    gestao_pintura: isSandboxMode ? `VISITANTE • ${loginGmin}` : `GESTAO • ${loginGmin}`,
   };
 
   const allOperationalItems = [
@@ -1642,7 +1774,6 @@ export default function App() {
     handleExportarHistoricoExcel,
     handleImprimirETransferirFila,
     handleLoginSubmit,
-    handleLoginVisitante,
     handleLogout,
     handleRegistrarMovimentacaoPeca,
     handleSelecionarDiaCalendario,
@@ -1759,19 +1890,6 @@ export default function App() {
       <SidebarNav ctx={ctx} />
       <main className="flex-1 min-w-0 relative z-10 p-4 sm:p-6 lg:p-8 flex flex-col items-center">
         <div className="max-w-7xl w-full mx-auto">
-        {isVisitante && (
-          <div className="mb-5 px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-medium">
-              <Eye className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>
-                <strong>Modo Visitante Ativo:</strong> Você pode visualizar todas as telas e indicadores, mas novos cadastros e alterações estão bloqueados.
-              </span>
-            </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-[10px] font-bold uppercase tracking-wider">
-              Somente Leitura
-            </span>
-          </div>
-        )}
         <AnimatePresence mode="wait">
           <CadastroView ctx={ctx} />
           <FilaFifoView ctx={ctx} />
