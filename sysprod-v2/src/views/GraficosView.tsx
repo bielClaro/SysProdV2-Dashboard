@@ -42,7 +42,7 @@ export function GraficosView({ ctx }: { ctx: any }) {
     totalSaidaPeriodo,
     userRole,
   } = ctx;
-  if (!(currentView === 'graficos' && (userRole === 'gestao_pintura' || isVisitante))) return null;
+  if (!(currentView === 'graficos' && (userRole === 'gestao_pintura' || userRole === 'dev' || isVisitante))) return null;
 
   return (
     <motion.div
