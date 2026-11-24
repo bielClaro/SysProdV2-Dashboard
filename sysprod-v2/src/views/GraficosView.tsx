@@ -26,7 +26,6 @@ export function GraficosView({ ctx }: { ctx: any }) {
     isVisitante,
     isoParaBr,
     limparFiltroData,
-    maxValorGrafico,
     metaAtualPeriodo,
     percentualMeta,
     periodoGrafico,
@@ -43,6 +42,9 @@ export function GraficosView({ ctx }: { ctx: any }) {
     userRole,
   } = ctx;
   if (!(currentView === 'graficos' && (userRole === 'gestao_pintura' || isVisitante))) return null;
+
+  const maxSaidaGrafico = Math.max(1, ...dadosGrafico.map((d: any) => Number(d.saida) || 0));
+  const maxElpoGrafico = Math.max(0.01, ...dadosGrafico.map((d: any) => Number(d.elpo) || 0));
 
   return (
     <motion.div
@@ -89,7 +91,7 @@ export function GraficosView({ ctx }: { ctx: any }) {
           <div ref={calendarRef} className="relative">
             <button
               type="button"
-              onClick={() => setCalendarOpen((prev) => !prev)}
+              onClick={() => setCalendarOpen((prev: boolean) => !prev)}
               className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
                 temFiltroDataAtivo
                   ? 'bg-[#0072CE]/25 border-[#0072CE] text-white'
@@ -175,7 +177,7 @@ export function GraficosView({ ctx }: { ctx: any }) {
                   </div>
 
                   <div className="grid grid-cols-7 gap-1">
-                    {diasCalendario.map((cell, idx) => {
+                    {diasCalendario.map((cell: any, idx: number) => {
                       if (!cell) return <div key={`empty-${idx}`} />;
                       const isSelectedSingle = filtroDataUnica === cell.iso;
                       const isStart = filtroDataInicio === cell.iso;
@@ -300,32 +302,34 @@ export function GraficosView({ ctx }: { ctx: any }) {
         </div>
 
         <div className="h-64 flex items-end gap-2 sm:gap-4 pt-8 border-b border-white/10 px-2">
-          {dadosGrafico.map((item) => {
-            const hSaida = Math.round((item.saida / maxValorGrafico) * 100);
-            const hElpo = Math.round((item.elpo / maxValorGrafico) * 100);
+          {dadosGrafico.map((item: any) => {
+            const saidaNum = Number(item.saida) || 0;
+            const elpoNum = Number(item.elpo) || 0;
+            const hSaida = saidaNum > 0 ? Math.max(8, Math.round((saidaNum / maxSaidaGrafico) * 85)) : 2;
+            const hElpo = elpoNum > 0 ? Math.max(8, Math.round((elpoNum / maxElpoGrafico) * 85)) : 2;
             return (
               <div key={item.label} className="flex-1 flex flex-col items-center h-full justify-end group">
                 <div className="w-full flex items-end justify-center gap-1.5 h-full">
-                  <div className="flex flex-col items-center justify-end h-full w-full max-w-[18px]">
+                  <div className="flex flex-col items-center justify-end h-full w-full max-w-[20px]">
                     <span className="text-[10px] font-mono text-slate-300 mb-1">
-                      {item.saida}
+                      {saidaNum}
                     </span>
                     <div
-                      title={`Peças Produzidas: ${item.saida} un.`}
-                      style={{ height: `${Math.max(hSaida, item.saida > 0 ? 4 : 1)}%` }}
+                      title={`Peças Produzidas: ${saidaNum} un.`}
+                      style={{ height: `${hSaida}%` }}
                       className="w-full bg-gradient-to-t from-[#00559B] to-[#3b82f6] rounded-t-md transition-all duration-300"
                     />
                   </div>
-                  <div className="flex flex-col items-center justify-end h-full w-full max-w-[18px]">
+                  <div className="flex flex-col items-center justify-end h-full w-full max-w-[20px]">
                     <span className="text-[10px] font-mono text-cyan-300 mb-1">
-                      {item.elpo.toFixed(2)}
+                      {elpoNum.toFixed(2)}
                     </span>
                     <div
-                      title={`ELPO Usado: ${item.elpo.toLocaleString('pt-BR', {
+                      title={`ELPO Usado: ${elpoNum.toLocaleString('pt-BR', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })} m³`}
-                      style={{ height: `${Math.max(hElpo, item.elpo > 0 ? 4 : 1)}%` }}
+                      style={{ height: `${hElpo}%` }}
                       className="w-full bg-cyan-400 rounded-t-md transition-all duration-300"
                     />
                   </div>
@@ -363,7 +367,7 @@ export function GraficosView({ ctx }: { ctx: any }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06] text-xs">
-                {topPecasPintadas.map((item) => {
+                {topPecasPintadas.map((item: any) => {
                   const info = catalogoDb?.[item.partNumber] || {};
                   const metragemUnit =
                     item.metragemUnit !== undefined
