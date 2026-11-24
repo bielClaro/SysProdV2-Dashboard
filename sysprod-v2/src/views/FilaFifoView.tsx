@@ -21,7 +21,7 @@ export function FilaFifoView({ ctx }: { ctx: any }) {
     setConfirmandoExclusaoFilaId,
     userRole,
   } = ctx;
-  if (!(currentView === 'fila' && ['manuseio', 'operador', 'gestao_pintura', 'visitante'].includes(userRole))) return null;
+  if (!(currentView === 'fila' && ['manuseio', 'operador', 'gestao_pintura', 'dev', 'visitante'].includes(userRole))) return null;
   return (
             <motion.div
               key="fila"
@@ -132,7 +132,7 @@ export function FilaFifoView({ ctx }: { ctx: any }) {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {['operador', 'gestao_pintura'].includes(userRole) && (
+                          {['operador', 'gestao_pintura', 'dev'].includes(userRole) && (
                             <button
                               type="button"
                               onClick={() => handleImprimirETransferirFila(item.id)}
