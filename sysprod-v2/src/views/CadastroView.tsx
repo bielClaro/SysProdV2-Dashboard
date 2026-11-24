@@ -21,7 +21,7 @@ export function CadastroView({ ctx }: { ctx: any }) {
     setQuantidadeInput,
     userRole,
   } = ctx;
-  if (!(currentView === 'cadastro' && ['operador', 'gestao_pintura', 'visitante'].includes(userRole))) return null;
+  if (!(currentView === 'cadastro' && ['operador', 'gestao_pintura', 'dev', 'visitante'].includes(userRole))) return null;
   return (
             <motion.div
               key="cadastro"
