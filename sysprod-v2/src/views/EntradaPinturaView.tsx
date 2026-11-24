@@ -19,7 +19,7 @@ export function EntradaPinturaView({ ctx }: { ctx: any }) {
     pecasPintadas,
     userRole,
   } = ctx;
-  if (!(currentView === 'entrada' && (userRole === 'gestao_pintura' || isVisitante))) return null;
+  if (!(currentView === 'entrada' && (userRole === 'gestao_pintura' || userRole === 'dev' || isVisitante))) return null;
             const filaHoje = filaPecas.filter((f) => String(f.dataHora || '').startsWith(hojeBr));
             const entradasHoje = entradasPintura.filter((e) => e.data === hojeBr);
             const pecasPintadasHoje = pecasPintadas.filter((p) => p.dataPintura === hojeBr);
