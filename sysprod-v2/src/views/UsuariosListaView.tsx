@@ -45,7 +45,7 @@ export function UsuariosListaView({ ctx }: { ctx: any }) {
     userRole,
     usuariosCadastrados,
   } = ctx;
-  if (!(currentView === 'usuarios_lista' && (userRole === 'gestao_pintura' || isVisitante))) return null;
+  if (!(currentView === 'usuarios_lista' && (userRole === 'gestao_pintura' || userRole === 'dev' || isVisitante))) return null;
             const listaUsuariosFiltrada = usuariosCadastrados.filter((u) => {
               if (filtroCargoUsuarios !== 'TODOS' && u.cargo !== filtroCargoUsuarios) return false;
               const termo = buscaUsuarios.toLowerCase().trim();
