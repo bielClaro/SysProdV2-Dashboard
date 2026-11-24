@@ -171,6 +171,7 @@ export function LogsView({ ctx }: { ctx: any }) {
       transition={{ duration: 0.2 }}
       className="space-y-6"
     >
+      {/* Cabeçalho e KPIs */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -229,6 +230,7 @@ export function LogsView({ ctx }: { ctx: any }) {
         </div>
       </div>
 
+      {/* Cards de Resumo */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl bg-[#12141C]/80 backdrop-blur-2xl border border-white/10 p-4 shadow-[0_12px_30px_rgba(0,0,0,0.35)]">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
@@ -267,6 +269,7 @@ export function LogsView({ ctx }: { ctx: any }) {
         </div>
       </div>
 
+      {/* Helper SQL Opcional para Supabase */}
       <AnimatePresence>
         {mostrarSqlHelper && (
           <motion.div
@@ -302,7 +305,9 @@ export function LogsView({ ctx }: { ctx: any }) {
         )}
       </AnimatePresence>
 
+      {/* Container Principal de Filtros e Tabela */}
       <div className="rounded-3xl bg-[#12141C]/75 backdrop-blur-2xl border border-white/10 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.12)] space-y-5">
+        {/* Barra de Busca e Filtros */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex flex-wrap bg-[#0C0E14]/90 border border-white/10 rounded-xl p-1 w-fit gap-1">
             {[
@@ -318,4 +323,164 @@ export function LogsView({ ctx }: { ctx: any }) {
                 key={cat.id}
                 type="button"
                 onClick={() => setFiltroCategoria(cat.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  filtroCategoria === cat.id
+                    ? 'bg-[#0072CE] text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full xl:w-80">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={buscaLogs}
+              onChange={(e) => setBuscaLogs(e.target.value)}
+              placeholder="Filtrar por GMIN, ação, P/N ou detalhe..."
+              className="w-full bg-[#0C0E14]/90 border border-white/15 rounded-xl py-2.5 pl-10 pr-4 text-xs text-white outline-none focus:border-[#0072CE]"
+            />
+          </div>
+        </div>
+
+        {/* Sub-filtros por Cargo e Nível */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-slate-500 font-semibold uppercase mr-1">Cargo:</span>
+            {['TODOS', 'DEV', 'GESTAO', 'OPERADOR', 'MANUSEIO'].map((cargo) => (
+              <button
+                key={cargo}
+                type="button"
+                onClick={() => setFiltroCargo(cargo)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                  filtroCargo === cargo
+                    ? 'bg-white/15 border-white/30 text-white'
+                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                }`}
+              >
+                {cargo}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-slate-500 font-semibold uppercase mr-1">Nível:</span>
+            {[
+              { id: 'TODOS', label: 'Todos' },
+              { id: 'info', label: 'Info' },
+              { id: 'sucesso', label: 'Sucesso' },
+              { id: 'alerta', label: 'Alerta' },
+              { id: 'critico', label: 'Crítico' },
+            ].map((nv) => (
+              <button
+                key={nv.id}
+                type="button"
+                onClick={() => setFiltroNivel(nv.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                  filtroNivel === nv.id
+                    ? 'bg-[#0072CE]/25 border-[#0072CE]/50 text-blue-200'
+                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                }`}
+              >
+                {nv.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Tabela de Logs */}
+        {logsFiltrados.length === 0 ? (
+          <div className="p-12 text-center text-xs text-slate-400 border border-dashed border-white/10 rounded-2xl">
+            Nenhum evento de log encontrado para os filtros selecionados.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-white/10 text-slate-400 uppercase text-[11px]">
+                  <th className="py-3 px-3">Data / Hora</th>
+                  <th className="py-3 px-3">Usuário</th>
+                  <th className="py-3 px-3">Módulo</th>
+                  <th className="py-3 px-3">Evento</th>
+                  <th className="py-3 px-3">Detalhes</th>
+                  <th className="py-3 px-3 text-center">Nível</th>
+                  <th className="py-3 px-2 text-center w-8"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {logsFiltrados.map((log: any) => {
+                  const isExpanded = Boolean(expandedLogIds[log.id]);
+                  return (
+                    <React.Fragment key={log.id}>
+                      <tr
+                        onClick={() => toggleExpandirLog(log.id)}
+                        className="hover:bg-white/[0.04] transition-colors cursor-pointer"
+                      >
+                        <td className="py-3 px-3 font-mono text-[11px] text-slate-300 whitespace-nowrap">
+                          {log.dataHora}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-white">{log.usuarioGmin || 'ANON'}</span>
+                            {renderBadgeCargo(log.usuarioCargo)}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 font-mono text-[10px] text-slate-300">
+                            {log.categoria}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 font-semibold text-white whitespace-nowrap">
+                          {log.acao}
+                        </td>
+                        <td className="py-3 px-3 text-slate-300 max-w-md truncate">
+                          {log.detalhes}
+                        </td>
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          {renderBadgeNivel(log.nivel)}
+                        </td>
+                        <td className="py-3 px-2 text-center">
+                          <ChevronDown
+                            className={`w-4 h-4 text-slate-400 transition-transform inline-block ${
+                              isExpanded ? 'rotate-180 text-white' : ''
+                            }`}
+                          />
+                        </td>
+                      </tr>
+
+                      {isExpanded && (
+                        <tr className="bg-[#0C0E14]/80">
+                          <td colSpan={7} className="p-4">
+                            <div className="rounded-2xl bg-[#12141C] border border-white/10 p-3.5 space-y-2">
+                              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                                <span>
+                                  ID do Evento: <strong className="font-mono text-slate-200">{log.id}</strong>
+                                </span>
+                                <span>
+                                  Origem: <strong className="text-slate-200">{log.origem || 'Cliente Web'}</strong>
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-200">{log.detalhes}</p>
+                              {log.metadata && Object.keys(log.metadata).length > 0 && (
+                                <pre className="p-2.5 rounded-xl bg-black/50 border border-white/5 text-[11px] font-mono text-blue-200 overflow-x-auto">
+                                  {JSON.stringify(log.metadata, null, 2)}
+                                </pre>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
