@@ -26,7 +26,7 @@ export function ImpressaoZplView({ ctx }: { ctx: any }) {
     userRole,
     zplCode,
   } = ctx;
-  if (!(currentView === 'impressao' && ['operador', 'gestao_pintura', 'visitante'].includes(userRole))) return null;
+  if (!(currentView === 'impressao' && ['operador', 'gestao_pintura', 'dev', 'visitante'].includes(userRole))) return null;
   return (
             <motion.div
               key="impressao"
