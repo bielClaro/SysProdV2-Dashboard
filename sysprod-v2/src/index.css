@@ -10,4 +10,10 @@
     background-color: #0B0C10;
     color: #e2e8f0;
   }
+
+  /* Oculta o ícone nativo de exibir/limpar senha do Microsoft Edge / Windows */
+  input[type='password']::-ms-reveal,
+  input[type='password']::-ms-clear {
+    display: none;
+  }
 }
