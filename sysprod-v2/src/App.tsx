@@ -273,6 +273,7 @@ export default function App() {
   };
 
   const carregarCatalogoDashGm = async () => {
+    if (isSandboxMode) return;
     try {
       const data = await supabaseSelectDashGm();
       const mapaCatalogo = {};
@@ -305,6 +306,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isSandboxMode) {
+      setBuscandoPecaLancamento(false);
+      return;
+    }
     const pnLimpo = sanitizePartNumber(partNumberInput);
     if (pnLimpo.length !== 8) {
       setBuscandoPecaLancamento(false);
@@ -346,9 +351,10 @@ export default function App() {
     return () => {
       ativo = false;
     };
-  }, [partNumberInput]);
+  }, [partNumberInput, isSandboxMode]);
 
   const carregarHistoricoSupabase = async () => {
+    if (isSandboxMode) return;
     try {
       const rows = await supabaseSelectBaseHist();
       if (!Array.isArray(rows)) return;
@@ -441,6 +447,7 @@ export default function App() {
   }, []);
 
   const carregarFilaFifoSupabase = async () => {
+    if (isSandboxMode) return;
     try {
       const rows = await supabaseSelectBaseFila();
       if (!Array.isArray(rows)) return;
@@ -473,10 +480,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isSandboxMode) return;
     if (isAuthenticated && (currentView === 'graficos' || Object.keys(catalogoDb).length === 0)) {
       carregarCatalogoDashGm();
     }
-    if (isSandboxMode) return;
     if (
       isAuthenticated &&
       (currentView === 'graficos' ||
@@ -556,6 +563,7 @@ export default function App() {
   };
 
   const obterLabelCargoAtual = (roleVal = userRole) => {
+    if (isSandboxMode) return 'VISITANTE';
     if (roleVal === 'dev') return 'DEV';
     if (roleVal === 'gestao_pintura') return 'GESTAO';
     if (roleVal === 'manuseio') return 'MANUSEIO';
@@ -598,9 +606,11 @@ export default function App() {
 
     setLogsSistema((prev) => {
       const atualizados = [novoLog, ...prev].slice(0, 1000);
-      try {
-        localStorage.setItem('sysprod_v2_audit_logs', JSON.stringify(atualizados));
-      } catch {}
+      if (!isSandboxMode) {
+        try {
+          localStorage.setItem('sysprod_v2_audit_logs', JSON.stringify(atualizados));
+        } catch {}
+      }
       return atualizados;
     });
 
@@ -621,6 +631,10 @@ export default function App() {
   };
 
   const carregarLogsSistema = async () => {
+    if (isSandboxMode) {
+      setCarregandoLogs(false);
+      return;
+    }
     setCarregandoLogs(true);
     setErroLogs('');
     try {
@@ -696,15 +710,188 @@ export default function App() {
     }
 
     if (gminLimpo === '123456789' && loginPassword === '123') {
+      const agora = new Date();
+      const dataHoje = formatarDataBr(agora);
+      const horaAgora = formatarHoraBr(agora);
+
       setLoginAttempts(0);
       setLoginGmin('123456789');
-      setUserRole('gestao_pintura');
+      setUserRole('dev');
+      setNovoUsuarioRole('GESTAO');
       setIsSandboxMode(true);
       setIsAuthenticated(true);
       setCurrentView('graficos');
-      carregarHistoricoSupabase();
-      carregarFilaFifoSupabase();
-      carregarUsuariosCadastrados();
+      setErroLogs('');
+      setErroUsuarios('');
+
+      setCatalogoDb({
+        '26289104': {
+          descricao: 'PAINEL LATERAL ESQUERDO ONIX',
+          modelo: 'ONIX / TRACKER',
+          equipamento: 'RACK METÁLICO A-12',
+          qtdEquipamento: '20',
+          metragem: 1.45,
+          pecaSaida: 1,
+          descLinha2: 'METRAGEM: 1.45m',
+          imagem: '',
+        },
+        '52168490': {
+          descricao: 'CAPÔ DIANTEIRO ESTAMPADO',
+          modelo: 'TRACKER',
+          equipamento: 'RACK TUBULAR B-04',
+          qtdEquipamento: '12',
+          metragem: 2.1,
+          pecaSaida: 1,
+          descLinha2: 'METRAGEM: 2.1m',
+          imagem: '',
+        },
+        '94751238': {
+          descricao: 'PORTA DIANTEIRA DIREITA',
+          modelo: 'SPIN',
+          equipamento: 'RACK VERTICAL C-08',
+          qtdEquipamento: '16',
+          metragem: 1.75,
+          pecaSaida: 1,
+          descLinha2: 'METRAGEM: 1.75m',
+          imagem: '',
+        },
+      });
+
+      setFilaPecas([
+        {
+          id: 'demo-fila-1',
+          partNumber: '26289104',
+          quantidade: 40,
+          dataHora: `${dataHoje} 08:15:00`,
+          status: 'Aguardando Pintura',
+          isRetrabalho: false,
+          motivoRetrabalho: '',
+          imagem: '',
+        },
+        {
+          id: 'demo-fila-2',
+          partNumber: '52168490',
+          quantidade: 24,
+          dataHora: `${dataHoje} 09:05:12`,
+          status: 'Aguardando Pintura',
+          isRetrabalho: false,
+          motivoRetrabalho: '',
+          imagem: '',
+        },
+      ]);
+
+      setPecasPintadas([
+        {
+          id: 'demo-hist-1',
+          codigo: '00101',
+          partNumber: '26289104',
+          quantidade: 120,
+          dataPintura: dataHoje,
+          horaPintura: '07:40:10',
+          dataValidade: '',
+          impresso: true,
+          statusAlocacao: 'apta',
+          quantidadeSeparada: 120,
+          alocacao: 'CORREDOR A • BOX 02',
+        },
+        {
+          id: 'demo-hist-2',
+          codigo: '00102',
+          partNumber: '52168490',
+          quantidade: 84,
+          dataPintura: dataHoje,
+          horaPintura: '08:50:22',
+          dataValidade: '',
+          impresso: true,
+          statusAlocacao: 'confinamento',
+          quantidadeSeparada: 84,
+          alocacao: 'ÁREA QUARENTENA Q-01',
+        },
+        {
+          id: 'demo-hist-3',
+          codigo: '00103',
+          partNumber: '94751238',
+          quantidade: 96,
+          dataPintura: dataHoje,
+          horaPintura: '10:12:45',
+          dataValidade: '',
+          impresso: true,
+          statusAlocacao: 'apta',
+          quantidadeSeparada: 96,
+          alocacao: 'EXPEDIÇÃO D-05',
+        },
+      ]);
+
+      setMovimentacoesPecas([
+        {
+          id: 'demo-mov-1',
+          historicoId: 'demo-hist-1',
+          codigo: '00101',
+          partNumber: '26289104',
+          quantidade: 120,
+          quantidadeTotalLote: 120,
+          localExato: 'CORREDOR A • BOX 02',
+          status: 'apta',
+          observacao: 'Liberado para montagem',
+          ultimaAtualizacao: `${dataHoje} 07:45:00`,
+        },
+        {
+          id: 'demo-mov-2',
+          historicoId: 'demo-hist-2',
+          codigo: '00102',
+          partNumber: '52168490',
+          quantidade: 84,
+          quantidadeTotalLote: 84,
+          localExato: 'ÁREA QUARENTENA Q-01',
+          status: 'confinamento',
+          observacao: 'Inspeção visual de camada KTL',
+          ultimaAtualizacao: `${dataHoje} 09:00:00`,
+        },
+      ]);
+
+      setUsuariosCadastrados([
+        { id: 'demo-u1', gmin: '123456789', email: 'visitante.demo@sysprod.local', cargo: 'DEV', senhaAtiva: true },
+        { id: 'demo-u2', gmin: '900100201', email: 'gestao.ktl@empresa.com', cargo: 'GESTAO', senhaAtiva: true },
+        { id: 'demo-u3', gmin: '900100202', email: 'operador.linha@empresa.com', cargo: 'OPERADOR', senhaAtiva: true },
+        { id: 'demo-u4', gmin: '900100203', email: 'manuseio.log@empresa.com', cargo: 'MANUSEIO', senhaAtiva: false },
+      ]);
+
+      setLogsSistema([
+        {
+          id: 'demo-log-1',
+          dataHora: `${dataHoje} ${horaAgora}`,
+          criadoEm: agora.toISOString(),
+          gmin: '123456789',
+          cargo: 'VISITANTE',
+          modulo: 'AUTENTICAÇÃO',
+          acao: 'LOGIN_VISITANTE',
+          detalhes: 'Acesso completo liberado em ambiente de demonstração isolado do banco de dados.',
+          nivel: 'sucesso',
+        },
+        {
+          id: 'demo-log-2',
+          dataHora: `${dataHoje} 09:00:00`,
+          criadoEm: agora.toISOString(),
+          gmin: '900100203',
+          cargo: 'MANUSEIO',
+          modulo: 'LOCAL & STATUS',
+          acao: 'REGISTRO_ALOCACAO',
+          detalhes: 'Lote #00102 (P/N 52168490 • 84 un.) alocado em "ÁREA QUARENTENA Q-01" com status CONFINAMENTO.',
+          nivel: 'alerta',
+        },
+        {
+          id: 'demo-log-3',
+          dataHora: `${dataHoje} 07:40:10`,
+          criadoEm: agora.toISOString(),
+          gmin: '900100202',
+          cargo: 'OPERADOR',
+          modulo: 'FILA FIFO',
+          acao: 'IMPRESSAO_TRANSFERENCIA',
+          detalhes: 'Etiqueta #00101 (P/N 26289104 • 120 un.) impressa e transferida para o Histórico.',
+          nivel: 'sucesso',
+        },
+      ]);
+
       return;
     }
 
@@ -786,6 +973,14 @@ export default function App() {
     setLoginPassword('');
     setLoginError('');
     if (wasSandbox) {
+      try {
+        const saved = localStorage.getItem('sysprod_v2_audit_logs');
+        setLogsSistema(saved ? JSON.parse(saved) : []);
+      } catch {
+        setLogsSistema([]);
+      }
+      setUsuariosCadastrados([]);
+      carregarCatalogoDashGm();
       carregarHistoricoSupabase();
       carregarFilaFifoSupabase();
     }
@@ -851,6 +1046,12 @@ export default function App() {
       ]);
       setNovoAdminGmin('');
       setNovoAdminEmail('');
+      registrarLogSistema({
+        modulo: 'USUÁRIOS',
+        acao: 'CADASTRO_USUARIO',
+        detalhes: `Novo acesso cadastrado para GMIN ${gminLimpo} (${emailLimpo}) com cargo ${novoUsuarioRole} (sessão).`,
+        nivel: 'sucesso',
+      });
       setConviteAdminFeedback({
         tipo: 'sucesso',
         token: codigoAtivacao,
@@ -992,6 +1193,10 @@ export default function App() {
   };
 
   const carregarUsuariosCadastrados = async () => {
+    if (isSandboxMode) {
+      setCarregandoUsuarios(false);
+      return;
+    }
     setCarregandoUsuarios(true);
     setErroUsuarios('');
     try {
@@ -1031,6 +1236,12 @@ export default function App() {
     }
 
     if (isSandboxMode) {
+      registrarLogSistema({
+        modulo: 'USUÁRIOS',
+        acao: 'EXCLUSAO_USUARIO',
+        detalhes: `Usuário GMIN ${gminLimpo}${cargoAlvo ? ` (${cargoAlvo})` : ''} removido nesta sessão.`,
+        nivel: 'critico',
+      });
       setUsuariosCadastrados((prev) => prev.filter((u) => u.gmin !== gminLimpo));
       setConfirmandoExclusaoGmin(null);
       setConviteAdminFeedback({
@@ -1127,6 +1338,12 @@ export default function App() {
 
     if (isSandboxMode) {
       setFilaPecas((prev) => [...prev, novoItem]);
+      registrarLogSistema({
+        modulo: 'FILA FIFO',
+        acao: 'CADASTRO_LOTE',
+        detalhes: `Lote P/N ${pnLimpo} (${qtd} un.) lançado na Fila FIFO (sessão).`,
+        nivel: 'sucesso',
+      });
       setCadastroFeedback({
         tipo: 'sucesso',
         texto: `Part Number ${pnLimpo} (${qtd} un.) adicionado na Fila FIFO desta sessão!`,
@@ -1199,6 +1416,12 @@ export default function App() {
       };
       setFilaPecas((prev) => prev.filter((f) => f.id !== itemId));
       setPecasPintadas((prev) => [novaPintadaLocal, ...prev]);
+      registrarLogSistema({
+        modulo: 'FILA FIFO',
+        acao: 'IMPRESSAO_TRANSFERENCIA',
+        detalhes: `Etiqueta #${proximoSeqLocal} (P/N ${item.partNumber} • ${item.quantidade} un.) impressa e transferida para o Histórico (sessão).`,
+        nivel: 'sucesso',
+      });
       setFilaPrintFeedback({
         tipo: 'sucesso',
         texto: `Etiqueta #${proximoSeqLocal} (P/N ${item.partNumber} • ${item.quantidade} un.) gerada nesta sessão!`,
@@ -1402,6 +1625,12 @@ export default function App() {
     setMovObsInput('');
 
     if (isSandboxMode) {
+      registrarLogSistema({
+        modulo: 'LOCAL & STATUS',
+        acao: 'REGISTRO_ALOCACAO',
+        detalhes: `Lote #${codigoAlvo} (P/N ${pnLimpo} • ${qtd} un.) alocado em "${localLimpo}" com status ${movStatusInput.toUpperCase()} (sessão).`,
+        nivel: movStatusInput === 'confinamento' ? 'alerta' : 'sucesso',
+      });
       setMovFeedback({
         tipo: 'sucesso',
         texto: `Lote #${codigoAlvo} (P/N ${pnLimpo} • ${qtd} un.) atualizado em "${localLimpo}" nesta sessão.`,
@@ -1510,6 +1739,12 @@ export default function App() {
   const handleExcluirGrupoHistorico = async (partNumber) => {
     if (isVisitante) return;
     if (isSandboxMode) {
+      registrarLogSistema({
+        modulo: 'HISTÓRICO',
+        acao: 'EXCLUSAO_GRUPO_PN',
+        detalhes: `Todos os registros do Part Number ${partNumber} foram excluídos do Histórico (sessão).`,
+        nivel: 'critico',
+      });
       setPecasPintadas((prev) => prev.filter((p) => p.partNumber !== partNumber));
       setMovimentacoesPecas((prev) => prev.filter((m) => m.partNumber !== partNumber));
       setConfirmandoExclusaoHist(null);
@@ -1561,6 +1796,12 @@ export default function App() {
   const handleExcluirItemHistorico = async (item) => {
     if (isVisitante || !item) return;
     if (isSandboxMode) {
+      registrarLogSistema({
+        modulo: 'HISTÓRICO',
+        acao: 'EXCLUSAO_ETIQUETA',
+        detalhes: `Etiqueta #${item.codigo} (P/N ${item.partNumber} • ${item.quantidade} un.) excluída do Histórico (sessão).`,
+        nivel: 'critico',
+      });
       setPecasPintadas((prev) => prev.filter((p) => p.id !== item.id && p.codigo !== item.codigo));
       setMovimentacoesPecas((prev) => prev.filter((m) => m.historicoId !== item.id && m.codigo !== item.codigo));
       setConfirmandoExclusaoHist(null);
@@ -2008,8 +2249,8 @@ export default function App() {
   const roleLabelMap = {
     manuseio: `MANUSEIO • ${loginGmin}`,
     operador: `OPERADOR • ${loginGmin}`,
-    gestao_pintura: isSandboxMode ? `VISITANTE • ${loginGmin}` : `GESTAO • ${loginGmin}`,
-    dev: `DEV • ${loginGmin}`,
+    gestao_pintura: `GESTAO • ${loginGmin}`,
+    dev: isSandboxMode ? `VISITANTE • ${loginGmin}` : `DEV • ${loginGmin}`,
   };
 
   const allOperationalItems = [
@@ -2145,6 +2386,7 @@ export default function App() {
     isAuthenticating,
     isDropZoneActive,
     isLogoHovered,
+    isSandboxMode,
     isSidebarCollapsed,
     isSidebarExpanded,
     isSidebarPinned,
