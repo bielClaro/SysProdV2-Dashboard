@@ -23,6 +23,7 @@ export function LogsView({ ctx }: { ctx: any }) {
     filtroNivelLogs,
     handleExportarLogsCsv,
     hojeBr,
+    isSandboxMode,
     logsSistema,
     setBuscaLogs,
     setFiltroModuloLogs,
@@ -30,7 +31,7 @@ export function LogsView({ ctx }: { ctx: any }) {
     userRole,
   } = ctx;
 
-  if (!(currentView === 'logs' && userRole === 'dev')) return null;
+  if (!(currentView === 'logs' && (userRole === 'dev' || isSandboxMode))) return null;
 
   const modulosDisponiveis = [
     'TODOS',
@@ -146,6 +147,11 @@ export function LogsView({ ctx }: { ctx: any }) {
               <ShieldCheck className="w-3.5 h-3.5" />
               Acesso Exclusivo DEV
             </span>
+            {isSandboxMode && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-semibold">
+                Modo Visitante (Sem Banco)
+              </span>
+            )}
           </div>
           <p className="text-xs text-slate-400 mt-1">
             Rastreabilidade completa de acessos, cadastros, movimentações, exclusões e alterações de permissão
